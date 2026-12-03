@@ -1,6 +1,6 @@
 use caramelo::{
     expect,
-    matchers::{eq, err, truthy},
+    matchers::{eq, err, falsy, truthy},
 };
 use deboa::{
     Client, HttpClient, InnerClient, TestResult,
@@ -54,6 +54,45 @@ where
     server
         .stop()
         .await?;
+
+    Ok(())
+}
+
+pub async fn test_get_multiple<I, C, P, R>(
+    client: &Client<InnerClient<I, C, P, R>>,
+    protocol_version: http::Version,
+) -> TestResult<()>
+where
+    I: Identity + Send + Clone,
+    C: Certificate + Send + Clone,
+    P: HttpConnectionPool<Identity = I, Certificate = C> + Send,
+    R: DnsResolver + Send,
+{
+    let sites = [
+        ("https://uol.com", StatusCode::MOVED_PERMANENTLY),
+        ("https://www.google.com", StatusCode::OK),
+        ("https://apple.com", StatusCode::MOVED_PERMANENTLY),
+    ];
+
+    for (site, expected_code) in sites {
+        println!("Testing with site: {}", site);
+
+        let request = DeboaRequest::get(site)?
+            .version(protocol_version)
+            .build()?;
+        let response: DeboaResponse = client
+            .execute(request)
+            .await?;
+
+        expect(response.status()).to_be(eq(expected_code));
+        expect(
+            response
+                .bytes()
+                .await?
+                .is_empty(),
+        )
+        .to_be(falsy());
+    }
 
     Ok(())
 }
@@ -312,7 +351,7 @@ where
 
     let first_post = (server.url("/posts/1"), protocol_version);
     let response = first_post
-        .fetch_with(&client)
+        .fetch_with(client)
         .await?;
     expect(response.status()).to_be(eq(200));
 
