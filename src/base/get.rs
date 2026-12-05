@@ -60,7 +60,6 @@ where
 
 pub async fn test_get_multiple<I, C, P, R>(
     client: &Client<InnerClient<I, C, P, R>>,
-    protocol_version: http::Version,
 ) -> TestResult<()>
 where
     I: Identity + Send + Clone,
@@ -78,7 +77,7 @@ where
         println!("Testing with site: {}", site);
 
         let request = DeboaRequest::get(site)?
-            .version(protocol_version)
+            .version(Version::HTTP_11)
             .build()?;
         let response: DeboaResponse = client
             .execute(request)
