@@ -1,3 +1,5 @@
+use std::fmt::format;
+
 use caramelo::{
     expect,
     matchers::{eq, err, falsy, truthy},
@@ -16,7 +18,7 @@ use easyhttpmock::{
     mock::{AsyncMatcherExt, Mock, StatusCodeExt, given},
     server::ServerAdapter,
 };
-use http::{StatusCode, Version};
+use http::{StatusCode, Version, header::ACCEPT_ENCODING};
 
 pub async fn test_get_http<S, I, C, P, R>(
     client: &Client<InnerClient<I, C, P, R>>,
@@ -358,6 +360,28 @@ where
     server
         .stop()
         .await?;
+
+    Ok(())
+}
+
+
+pub async fn test_get_brotli_compressed<I, C, P, R>(
+    client: &Client<InnerClient<I, C, P, R>>,
+    endpoint: &str,
+    encoding: &str
+) -> TestResult<()>
+where
+    I: Identity + Send + Clone,
+    C: Certificate + Send + Clone,
+    P: HttpConnectionPool<Identity = I, Certificate = C> + Send,
+    R: DnsResolver + Send,
+{
+    let request = DeboaRequest::get(format!("https://httpbin.io/{}", endpoint))?
+        .header(ACCEPT_ENCODING, encoding)?
+        .version(Version::HTTP_11)
+        .build()?;
+    let response = client.execute(request).await?;
+    expect(response.status()).to_be(eq(StatusCode::OK));
 
     Ok(())
 }
