@@ -1,5 +1,3 @@
-use std::fmt::format;
-
 use caramelo::{
     expect,
     matchers::{eq, err, falsy, truthy},
