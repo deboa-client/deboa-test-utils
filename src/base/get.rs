@@ -362,11 +362,10 @@ where
     Ok(())
 }
 
-
 pub async fn test_get_brotli_compressed<I, C, P, R>(
     client: &Client<InnerClient<I, C, P, R>>,
     endpoint: &str,
-    encoding: &str
+    encoding: &str,
 ) -> TestResult<()>
 where
     I: Identity + Send + Clone,
@@ -378,7 +377,9 @@ where
         .header(ACCEPT_ENCODING, encoding)?
         .version(Version::HTTP_11)
         .build()?;
-    let response = client.execute(request).await?;
+    let response = client
+        .execute(request)
+        .await?;
     expect(response.status()).to_be(eq(StatusCode::OK));
 
     Ok(())
